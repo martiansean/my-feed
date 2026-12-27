@@ -195,6 +195,13 @@ const wide=()=>innerWidth>1000;
 
 const sideOf=n=>THAI.has(n.s)?'th':'int';
 let D=null, S=[], stamp=0, side=load('myfeed-side','th')==='int'?'int':'th', cat='top', outlet=null, query='', cur=null, from=null, missed=false, textFailed=false;
+// Reloading the page keeps the category and outlet, and skips the welcome page.
+const reloaded=performance.getEntriesByType('navigation')[0]?.type==='reload';
+if(reloaded)try{
+  const v=JSON.parse(sessionStorage.getItem('myfeed-view'));
+  if(Object.hasOwn(SIDES[side].cats,v.cat))cat=v.cat;
+  if(Object.hasOwn(LOGO,v.outlet)&&sideOf({s:v.outlet})===side)outlet=v.outlet;
+}catch{}
 // ---- welcome page, shown at every launch ----
 const hello=$('#hello');
 // Morning from 5:00, afternoon from 12:00, evening from 17:00.
@@ -204,7 +211,7 @@ const greet=()=>{
   $('#hello-date').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 };
 greet();
-hello.showModal();
+if(!reloaded)hello.showModal();
 const enter=()=>{if(!hello.classList.contains('out')){hello.classList.add('out');setTimeout(()=>hello.close(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:450)}};
 $('#hello-go').onclick=enter;
 hello.addEventListener('cancel',e=>{e.preventDefault();enter()});
@@ -238,6 +245,7 @@ const mostCovered=()=>{
   return el('div','most',...(rows.length?rows.map(({n,src},i)=>head(n,el('span','src',...src.map(logo),el('span','',`${src.length} outlets`)),txt('span','t',n.h),!i&&n.d?txt('span','dek',n.d):null)):[el('p','note','Nothing is running in more than one outlet yet.')]));
 };
 const drawPage=()=>{
+  try{sessionStorage.setItem('myfeed-view',JSON.stringify({cat,outlet}))}catch{}
   $$('#side button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===side));
   if($('nav').dataset.side!==side){$('nav').dataset.side=side;$('nav').replaceChildren(...Object.entries(SIDES[side].cats).map(([k,name])=>{const b=el('button','',name);b.dataset.cat=k;b.onclick=()=>{cat=k;query=$('#q').value='';drawPage();up()};return b}))}
   $('#q').placeholder=`Search ${SIDES[side].name}`;
