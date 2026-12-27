@@ -27,6 +27,6 @@ Then open http://localhost:8000. Press Ctrl-C in Terminal to stop. For newer hea
 - **Summaries** are the outlet's own text. Reuters and TechCrunch come through Google News, which gives headlines only.
 - **Most covered** matches similar headlines within one side, not between Thai and English.
 - **Categories** come from `SECTIONS` and `WORDS` in `system/engine/fetch.py`. Sport and culture are left out (`HIDDEN`).
-- **Add an outlet**: a line in `FEEDS` in `fetch.py` (and `THAI_OUTLETS` if it is Thai), the same name in `LOGO` in `index.html` (Thai outlets are the first 12; adjust that number), and a square PNG in `system/assets/logos`.
+- **Add an outlet**: a line in `FEEDS` in `fetch.py` (and `THAI_OUTLETS` if it is Thai), the same name in `LOGO` in `index.html` (Thai outlets are the first 11; adjust that number), and a square PNG in `system/assets/logos`.
 - **Change how often it updates**: the `cron` line in `.github/workflows/update.yml`.
 - **Keys**: `/` search, `J` and `K` next and previous headline, `R` refresh, `Esc` back.

@@ -42,7 +42,6 @@ FEEDS = [
     ('ประชาชาติธุรกิจ', 'https://www.prachachat.net/feed', 96),
     ('ประชาชาติธุรกิจ', 'https://www.prachachat.net/politics/feed', 96),
     ('ข่าวหุ้น', 'https://www.kaohoon.com/feed', 72),
-    ('Bangkok Post', 'https://www.bangkokpost.com/rss/data/topstories.xml', 36),
     ('The Nation', 'https://www.nationthailand.com/sitemap/latest', 36),
     ('Reuters', gnews('site:reuters.com/world when:1d'), 36),
     ('Reuters', gnews('site:reuters.com/business OR site:reuters.com/markets when:1d'), 36),
@@ -209,7 +208,7 @@ def read_quotes():
 # Recognised so they can be left out of the page. Empty this set to bring them back.
 HIDDEN = {'sport', 'culture'}
 THAI_OUTLETS = {'THE STANDARD', 'ไทยรัฐ', 'มติชน', 'ข่าวสด', 'Thai PBS', 'BBC ไทย', 'กรุงเทพธุรกิจ', 'ฐานเศรษฐกิจ',
-                'ประชาชาติธุรกิจ', 'ข่าวหุ้น', 'Bangkok Post', 'The Nation'}
+                'ประชาชาติธุรกิจ', 'ข่าวหุ้น', 'The Nation'}
 MONEY_OUTLETS = {'Bloomberg', 'FT', 'CNBC', 'Economist', 'กรุงเทพธุรกิจ', 'ฐานเศรษฐกิจ', 'ประชาชาติธุรกิจ', 'ข่าวหุ้น'}
 SECTIONS = [(k, re.compile(p, re.I)) for k, p in [
     ('sport', r'^sports?\b|กีฬา|ฟุตบอล|^football'),

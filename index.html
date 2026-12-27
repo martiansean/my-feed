@@ -179,9 +179,9 @@ const SIDES={
 th:{name:'Thai news',top:'Top Thai stories',cats:{top:'Top stories',politics:'Politics',economy:'Economy',markets:'Markets',world:'World',thailand:'Society',life:'Lifestyle'}},
 int:{name:'International',top:'Top international stories',cats:{top:'Top stories',politics:'Politics',economy:'Economy',markets:'Markets',world:'World',tech:'Tech',life:'Lifestyle'}}};
 // Outlet name (same as in engine/fetch.py): logo file.
-const LOGO={'THE STANDARD':'standard','ไทยรัฐ':'thairath','มติชน':'matichon','ข่าวสด':'khaosod','Thai PBS':'thaipbs','BBC ไทย':'bbc','กรุงเทพธุรกิจ':'kt','ฐานเศรษฐกิจ':'thansettakij','ประชาชาติธุรกิจ':'prachachat','ข่าวหุ้น':'kaohoon','Bangkok Post':'bangkokpost','The Nation':'nation',
+const LOGO={'THE STANDARD':'standard','ไทยรัฐ':'thairath','มติชน':'matichon','ข่าวสด':'khaosod','Thai PBS':'thaipbs','BBC ไทย':'bbc','กรุงเทพธุรกิจ':'kt','ฐานเศรษฐกิจ':'thansettakij','ประชาชาติธุรกิจ':'prachachat','ข่าวหุ้น':'kaohoon','The Nation':'nation',
 Reuters:'reuters',BBC:'bbc','New York Times':'nyt',Guardian:'guardian','Al Jazeera':'aljazeera','Nikkei Asia':'nikkei',Bloomberg:'bloomberg',FT:'ft',WSJ:'wsj',CNBC:'cnbc',TechCrunch:'techcrunch',Politico:'politico',Economist:'economist'};
-const THAI=new Set(Object.keys(LOGO).slice(0,12));
+const THAI=new Set(Object.keys(LOGO).slice(0,11));
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const el=(t,c,...kids)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...kids.filter(k=>k!=null));return e};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
