@@ -25,14 +25,15 @@ PER_OUTLET = 30
 SUMMARY = 480  # characters
 
 
-def gnews(q):
-    return 'https://news.google.com/rss/search?q=' + quote(q) + '&hl=en-US&gl=US&ceid=US:en'
+def gnews(q, edition='&hl=en-US&gl=US&ceid=US:en'):
+    return 'https://news.google.com/rss/search?q=' + quote(q) + edition
 
 
 # outlet (same names as LOGO in index.html), feed or news sitemap, oldest headline to keep in hours
 FEEDS = [
     ('THE STANDARD', 'https://thestandard.co/feed/', 36),
-    ('ไทยรัฐ', 'https://www.thairath.co.th/rss/news', 36),
+    # Its own feed refuses requests from GitHub.
+    ('ไทยรัฐ', gnews('site:thairath.co.th/news when:1d', '&hl=th&gl=TH&ceid=TH:th'), 36),
     ('มติชน', 'https://www.matichon.co.th/feed', 36),
     ('ข่าวสด', 'https://www.khaosod.co.th/feed', 36),
     ('Thai PBS', 'https://www.thaipbs.or.th/sitemap/sitemap_news.xml', 36),
@@ -143,7 +144,8 @@ def read_feed(source, url, seen, last):
         title = clean(f.get('title'))
         if url.startswith('https://news.google.com/'):
             title = title.rsplit(' - ', 1)[0]
-            if '|' in title or len(title.split()) < 4:
+            # Thai is written without spaces, so its words cannot be counted.
+            if '|' in title or (len(title.split()) < 4 and not THAI.search(title)):
                 continue  # archive and author pages, not stories
             f['description'] = ''  # only repeats the headline
         link = f.get('link') or f.get('loc') or ''
@@ -156,7 +158,8 @@ def read_feed(source, url, seen, last):
         if re.search(r'ft\.com/markets|RSSMarketsMain|bloomberg\.com/markets', url):
             n['l'].append('feed: markets')
         if url.startswith('https://news.google.com/'):
-            n['l'] = ['tech' if source == 'TechCrunch' else 'business' if 'business' in url else 'world']
+            # Thai headlines are sorted by their words.
+            n['l'] = [] if source in THAI_OUTLETS else ['tech' if source == 'TechCrunch' else 'business' if 'business' in url else 'world']
         try:
             if kind == 'url':
                 # %z in this Python needs +0700, not +07:00

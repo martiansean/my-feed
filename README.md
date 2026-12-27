@@ -24,7 +24,7 @@ Then open http://localhost:8000. Press Ctrl-C in Terminal to stop. For newer hea
 
 - **Refresh** loads the newest published headlines. It does not start a new fetch; use Run workflow for that.
 - **Loading**: the page loads one side's headlines first. The other side and most summaries load when they are needed.
-- **Summaries** are the outlet's own text. Reuters and TechCrunch come through Google News, which gives headlines only.
+- **Summaries** are the outlet's own text. Reuters, TechCrunch and ไทยรัฐ come through Google News, which gives headlines only.
 - **Most covered** matches similar headlines within one side, not between Thai and English.
 - **Categories** come from `SECTIONS` and `WORDS` in `system/engine/fetch.py`. Sport and culture are left out (`HIDDEN`).
 - **Add an outlet**: a line in `FEEDS` in `fetch.py` (and `THAI_OUTLETS` if it is Thai), the same name in `LOGO` in `index.html` (Thai outlets are the first 11; adjust that number), and a square PNG in `system/assets/logos`.
