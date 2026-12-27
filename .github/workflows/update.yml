@@ -1,8 +1,6 @@
-# Fetches the news about every 30 minutes and publishes the site.
+# Fetches the news and publishes the site. The Refresh button starts it.
 name: Update news
 on:
-  schedule:
-    - cron: '11,41 * * * *'
   push:
     branches: [main]
   workflow_dispatch:

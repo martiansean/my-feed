@@ -322,24 +322,48 @@ addEventListener('resize',()=>{if(wide()&&$('#reader').classList.contains('open'
 document.addEventListener('click',e=>{if($('#reader').classList.contains('open')&&!e.target.closest('#reader,.h,.also')&&e.target.isConnected)shut()});
 
 // ---- freshness ----
-let busy=false, same=false;
+let busy=false, same=false, running=false, trouble='';
 const drawState=()=>{
   const s=$('#state');s.className='';
-  if(busy){s.textContent='Checking for newer headlines.';return}
+  if(busy){s.textContent=running?'Getting the latest news. This takes about 40 seconds.':'Checking for newer headlines.';return}
   if(missed||!D){s.className='bad';s.textContent=missed?'Could not load the headlines. Check your connection and try again.':'Loading';return}
   const age=Date.now()/1000-D.at, old=age>7200;if(old)s.className='bad';
-  s.textContent=(same?'Nothing newer yet. ':'')+(old?`Headlines are ${span(age)} old`:age<60?'Updated just now':`Updated ${span(age)} ago`)+(D.stale.length?`. Not refreshed: ${D.stale.join(', ')}`:'');
+  s.textContent=trouble+(same?'Nothing newer yet. ':'')+(old?`Headlines are ${span(age)} old`:age<60?'Updated just now':`Updated ${span(age)} ago`)+(D.stale.length?`. Not refreshed: ${D.stale.join(', ')}`:'');
 };
 const done=()=>{busy=false;$('#refresh').textContent='Refresh';$('#refresh').removeAttribute('aria-busy')};
-// The host runs fetch.py on a timer. This button loads the newest published data.
-const refresh=async()=>{
-  if(busy)return;
-  busy=true;$('#refresh').textContent='Refreshing';$('#refresh').setAttribute('aria-busy','true');missed=same=false;drawState();
-  const before=stamp;
-  try{await pull();same=!!before&&stamp===before}catch{missed=true}
-  done();if(!loaded[side])drawPage();drawState();
+// Refresh loads the newest published data. In a browser that has the owner's GitHub token, it first
+// has GitHub run fetch.py, which takes about 40 seconds. The token stays in this browser: open the page with #token to set it.
+const RUN='https://api.github.com/repos/martiansean/my-feed/actions/workflows/update.yml/dispatches';
+const canRun=()=>location.hostname==='martiansean.github.io'&&!!load('myfeed-token','');
+const askToken=()=>{
+  if(location.hash!=='#token')return;
+  history.replaceState(null,'',location.pathname);
+  const t=prompt('Paste your GitHub token. It is saved only in this browser. Leave empty to remove it.');
+  if(t!==null)save('myfeed-token',t.trim());
 };
-$('#refresh').onclick=()=>refresh();
+const runUpdate=async()=>{
+  const before=stamp, end=Date.now()+150000;
+  let r;
+  try{r=await fetch(RUN,{method:'POST',headers:{Authorization:`Bearer ${load('myfeed-token','')}`,Accept:'application/vnd.github+json'},body:'{"ref":"main"}'})}
+  catch{trouble='Could not reach GitHub. ';return}
+  if(!r.ok){trouble=[401,403,404].includes(r.status)?'GitHub did not accept the token. ':`GitHub could not start the update (${r.status}). `;return}
+  while(stamp===before&&Date.now()<end){await new Promise(f=>setTimeout(f,4000));await pull().catch(()=>{})}
+  if(stamp===before)trouble='The update is taking longer than usual. ';
+};
+const refresh=async byUser=>{
+  if(busy)return;
+  busy=true;$('#refresh').textContent='Refreshing';$('#refresh').setAttribute('aria-busy','true');missed=same=false;trouble='';drawState();
+  const before=stamp;
+  try{
+    await pull();
+    // Opening the page starts an update only when the headlines are over half an hour old.
+    if(canRun()&&Date.now()/1000-stamp>(byUser?60:1800)){running=true;drawState();await runUpdate()}
+    same=!trouble&&!!before&&stamp===before;
+  }catch{missed=true}
+  running=false;done();if(!loaded[side])drawPage();drawState();
+};
+$('#refresh').onclick=()=>refresh(true);
+addEventListener('hashchange',()=>{askToken();refresh(true)});
 const drawQuotes=()=>$('#quotes').replaceChildren(...D.quotes.map(q=>{const e=el('span','',`${q.n} ${q.last} `,el('span',q.pct>0?'up':q.pct<0?'down':'',`${q.pct>0?'+':q.pct<0?'−':''}${Math.abs(q.pct).toFixed(2)}%`));e.title=`Last price dated ${q.asof}`;return e}));
 // ---- economic calendar, in this computer's time zone ----
 const left=n=>n>=1440?`${Math.floor(n/1440)}d ${Math.floor(n%1440/60)}h`:n>=60?`${Math.floor(n/60)}h ${n%60}m`:`${n}m`;
@@ -409,7 +433,7 @@ const tick=()=>{
   if(hello.open)greet();
   $$('time[data-t]').forEach(e=>{if(e.dataset.t)e.textContent=span(Date.now()/1000-e.dataset.t)});
   if(D)drawCal();
-  // New headlines come about twice an hour, so ask every five minutes, and only while the page is visible.
+  // Look for newly published headlines every five minutes, and only while the page is visible.
   if(!document.hidden&&Date.now()-asked>290000)pull().catch(()=>{});
   setTimeout(tick,60000-Date.now()%60000+50);
 };
@@ -420,11 +444,11 @@ addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.target.matches?.('input'))return;
   const k=e.key.toLowerCase();
   if(k==='/'){e.preventDefault();$('#q').focus()}
-  else if(k==='r')refresh();
+  else if(k==='r')refresh(true);
   else if(k==='j'||k==='k'){const a=$$('.h'),i=a.findIndex(x=>x.classList.contains('on')),t=a[i<0?0:i+(k==='j'?1:-1)];if(t){t.click();t.scrollIntoView({block:'center'});if(wide())t.focus({preventScroll:true})}}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-asked>290000)pull().catch(()=>{})});
-drawPage();drawReader();refresh();tick();
+askToken();drawPage();drawReader();refresh();tick();
 }
 </script>
 </body>
