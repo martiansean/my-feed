@@ -325,28 +325,24 @@ document.addEventListener('click',e=>{if($('#reader').classList.contains('open')
 let busy=false, same=false, running=false, trouble='';
 const drawState=()=>{
   const s=$('#state');s.className='';
-  if(busy){s.textContent=running?'Getting the latest news. This takes about 40 seconds.':'Checking for newer headlines.';return}
+  if(busy){s.textContent=running?'Getting the latest news. This takes about a minute.':'Checking for newer headlines.';return}
   if(missed||!D){s.className='bad';s.textContent=missed?'Could not load the headlines. Check your connection and try again.':'Loading';return}
   const age=Date.now()/1000-D.at, old=age>7200;if(old)s.className='bad';
   s.textContent=trouble+(same?'Nothing newer yet. ':'')+(old?`Headlines are ${span(age)} old`:age<60?'Updated just now':`Updated ${span(age)} ago`)+(D.stale.length?`. Not refreshed: ${D.stale.join(', ')}`:'');
 };
 const done=()=>{busy=false;$('#refresh').textContent='Refresh';$('#refresh').removeAttribute('aria-busy')};
-// Refresh loads the newest published data. In a browser that has the owner's GitHub token, it first
-// has GitHub run fetch.py, which takes about 40 seconds. The token stays in this browser: open the page with #token to set it.
-const RUN='https://api.github.com/repos/martiansean/my-feed/actions/workflows/update.yml/dispatches';
-const canRun=()=>location.hostname==='martiansean.github.io'&&!!load('myfeed-token','');
-const askToken=()=>{
-  if(location.hash!=='#token')return;
-  history.replaceState(null,'',location.pathname);
-  const t=prompt('Paste your GitHub token. It is saved only in this browser. Leave empty to remove it.');
-  if(t!==null)save('myfeed-token',t.trim());
-};
+// Refresh asks the helper (system/refresh-worker.js) to have GitHub run fetch.py, which takes about a minute,
+// then shows the new data. Without a helper address it only loads the newest published data.
+const HELPER='https://my-feed-refresh.themartian-sean.workers.dev/';
+const canRun=()=>!!HELPER&&location.hostname==='martiansean.github.io';
+try{localStorage.removeItem('myfeed-token')}catch{} // from an earlier version
 const runUpdate=async()=>{
   const before=stamp, end=Date.now()+150000;
-  let r;
-  try{r=await fetch(RUN,{method:'POST',headers:{Authorization:`Bearer ${load('myfeed-token','')}`,Accept:'application/vnd.github+json'},body:'{"ref":"main"}'})}
-  catch{trouble='Could not reach GitHub. ';return}
-  if(!r.ok){trouble=[401,403,404].includes(r.status)?'GitHub did not accept the token. ':`GitHub could not start the update (${r.status}). `;return}
+  try{
+    const r=await fetch(HELPER,{method:'POST'});
+    if(!r.ok)throw Error(r.status);
+    if((await r.json()).state==='fresh'){await pull();return}
+  }catch{trouble='Could not get newer headlines right now. ';return}
   while(stamp===before&&Date.now()<end){await new Promise(f=>setTimeout(f,4000));await pull().catch(()=>{})}
   if(stamp===before)trouble='The update is taking longer than usual. ';
 };
@@ -357,13 +353,12 @@ const refresh=async byUser=>{
   try{
     await pull();
     // Opening the page starts an update only when the headlines are over half an hour old.
-    if(canRun()&&Date.now()/1000-stamp>(byUser?60:1800)){running=true;drawState();await runUpdate()}
+    if(canRun()&&Date.now()/1000-stamp>(byUser?300:1800)){running=true;drawState();await runUpdate()}
     same=!trouble&&!!before&&stamp===before;
   }catch{missed=true}
   running=false;done();if(!loaded[side])drawPage();drawState();
 };
 $('#refresh').onclick=()=>refresh(true);
-addEventListener('hashchange',()=>{askToken();refresh(true)});
 const drawQuotes=()=>$('#quotes').replaceChildren(...D.quotes.map(q=>{const e=el('span','',`${q.n} ${q.last} `,el('span',q.pct>0?'up':q.pct<0?'down':'',`${q.pct>0?'+':q.pct<0?'−':''}${Math.abs(q.pct).toFixed(2)}%`));e.title=`Last price dated ${q.asof}`;return e}));
 // ---- economic calendar, in this computer's time zone ----
 const left=n=>n>=1440?`${Math.floor(n/1440)}d ${Math.floor(n%1440/60)}h`:n>=60?`${Math.floor(n/60)}h ${n%60}m`:`${n}m`;
@@ -448,7 +443,7 @@ addEventListener('keydown',e=>{
   else if(k==='j'||k==='k'){const a=$$('.h'),i=a.findIndex(x=>x.classList.contains('on')),t=a[i<0?0:i+(k==='j'?1:-1)];if(t){t.click();t.scrollIntoView({block:'center'});if(wide())t.focus({preventScroll:true})}}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-asked>290000)pull().catch(()=>{})});
-askToken();drawPage();drawReader();refresh();tick();
+drawPage();drawReader();refresh();tick();
 }
 </script>
 </body>

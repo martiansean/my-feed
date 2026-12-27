@@ -10,10 +10,14 @@ A news start page. The Refresh button has GitHub run `system/engine/fetch.py` an
 
 ## Make Refresh get new headlines
 
-1. Create a fine-grained GitHub token for this repository only, with **Actions: Read and write**.
-2. Open the page with `#token` at the end of its address and paste the token. Do this once in each browser you use.
+A small Cloudflare Worker, free, lets any visitor's Refresh start the update without a key.
 
-The token is saved only in that browser. Never put it in this repository. If you copy this project, change `RUN` and `canRun` in `index.html` to your own address.
+1. Create a fine-grained GitHub token for this repository only, with **Actions: Read and write**.
+2. In Cloudflare, create a Worker and replace its code with `system/refresh-worker.js`.
+3. In the Worker's settings, add a **Secret** named `GITHUB_TOKEN` holding the token. Never put the token in this repository.
+4. Put the Worker's address in `HELPER` in `index.html`.
+
+When the token expires, replace the secret. If you copy this project, change the addresses at the top of the Worker and in `canRun` in `index.html`.
 
 ## Run it on your own computer
 
@@ -27,7 +31,7 @@ Then open http://localhost:8000. Press Ctrl-C in Terminal to stop. For newer hea
 
 ## Good to know
 
-- **Refresh** gets new headlines in about 40 seconds in a browser that has the token. Opening the page does the same when the headlines are over 30 minutes old. For other visitors it loads the newest published headlines.
+- **Refresh** gets new headlines in about a minute, at most once every 5 minutes for all visitors together. Opening the page does the same when the headlines are over 30 minutes old.
 - **Loading**: the page loads one side's headlines first. The other side and most summaries load when they are needed.
 - **Summaries** are the outlet's own text. Reuters, TechCrunch and ไทยรัฐ come through Google News, which gives headlines only.
 - **Most covered** matches similar headlines within one side, not between Thai and English.
