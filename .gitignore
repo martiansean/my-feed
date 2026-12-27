@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.tmp
+# made by fetch.py
+system/data/
+system/engine/cache.json

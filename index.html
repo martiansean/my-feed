@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Feed</title>
+<style>
+@font-face{font-family:"Host Grotesk";font-weight:400 500;font-display:swap;src:url("system/assets/fonts/host-grotesk-latin.woff2") format("woff2")}
+:root{color-scheme:light;--page:#f1f2f3;--tile:#fff;--ink:#17191b;--soft:#666b70;--rule:#eceeef;--red:#cf1f2b;--g:24px;--gap:12px;--r:20px;--top:116px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.5 "Host Grotesk","Helvetica Neue","Sukhumvit Set",Thonburi,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p,b{margin:0;font-weight:400}
+button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;-webkit-appearance:none}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.logo{display:block;flex:none;width:36px;height:36px;object-fit:cover;background:#fff;border-radius:9px;outline:1px solid #00000014;outline-offset:-1px}
+.note{color:var(--soft);padding:12px 0}
+
+/* one quiet line: next economic event, which opens to the week, and the indexes */
+#week{padding:12px var(--g) 0;font-size:13px;color:var(--soft)}
+#week summary{display:flex;align-items:center;justify-content:space-between;gap:2px 28px;flex-wrap:wrap;cursor:pointer;list-style:none;border-radius:6px}
+#week summary::-webkit-details-marker{display:none}
+#next{display:flex;align-items:center;gap:8px}
+#next b{color:var(--ink);font-weight:500}
+#next::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--red)}
+#week svg{flex:none;width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.5}
+#week[open] svg{transform:rotate(180deg)}
+#week summary:hover #next{color:var(--ink)}
+#quotes{display:flex;flex-wrap:wrap;gap:2px 20px}
+#quotes .up{color:#137a3c}#quotes .down{color:#b8242e}
+#cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:24px;margin-top:12px;padding:20px 24px;max-height:300px;overflow-y:auto;scrollbar-width:thin;background:var(--tile);border-radius:var(--r)}
+#cal h3{margin-bottom:6px}
+#cal .today h3{color:var(--red)}
+#cal .ev{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;padding:5px 0;line-height:1.4;color:var(--ink)}
+#cal small{display:block;font-size:12px;color:var(--soft)}
+#cal .hi{font-weight:500}#cal .hi small{font-weight:400}
+#cal .past{opacity:.55}
+#cal .none,#cal .note{padding:5px 0}
+
+/* name, the Thai or international switch, search, then the categories */
+header{position:sticky;top:0;z-index:3;background:var(--page)}
+.bar{display:flex;align-items:center;gap:14px;height:68px;padding:0 var(--g)}
+.bar h1{margin-right:8px;font-size:22px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+#side{display:flex;flex:none;padding:3px;border-radius:99px;background:#e4e6e8}
+#side button{height:36px;padding:0 20px;border-radius:99px;color:var(--soft);white-space:nowrap}
+#side button:hover{color:var(--ink)}
+#side [aria-pressed=true]{background:var(--tile);color:var(--ink);font-weight:500}
+#q{flex:1;max-width:320px;height:42px;padding:0 18px;border-radius:99px;background:var(--tile)}
+#q::placeholder{color:var(--soft);opacity:1}
+#state{margin-left:auto;font-size:13px;line-height:1.35;color:var(--soft);text-align:right;max-width:320px}
+#state.bad{color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 20px;border-radius:99px;background:var(--tile);white-space:nowrap}
+.btn:hover{background:var(--ink);color:#fff}
+.btn[aria-busy=true]{background:none;color:var(--soft);cursor:default}
+nav{display:flex;align-items:center;gap:4px;height:48px;padding:0 var(--g) 10px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:none;height:36px;padding:0 14px;border-radius:99px;color:var(--soft)}
+nav button:hover{color:var(--ink)}
+nav [aria-pressed=true],nav [aria-pressed=true]:hover{background:var(--ink);color:#fff}
+nav button:disabled{color:#adb1b5;cursor:not-allowed}
+nav :focus-visible,#outlets :focus-visible{outline-offset:-2px}
+
+/* outlet filter */
+#outlets{display:flex;align-items:center;gap:4px;padding:2px var(--g) 14px;overflow-x:auto;scrollbar-width:none}
+#outlets button{display:flex;flex:none;align-items:center;gap:9px;height:42px;padding:4px;border-radius:13px}
+#outlets .logo{width:34px;height:34px}
+#outlets .all{height:34px;padding:0 14px;margin-right:6px;border-radius:99px;font-size:14px}
+#outlets button:hover{background:#e0e2e4}
+#outlets [aria-pressed=true]{background:var(--tile);padding-right:14px}
+#outlets span{white-space:nowrap;font-size:14px}
+
+/* 70 articles, 30 details */
+#desk{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:var(--gap);align-items:start;padding:0 var(--g) 32px}
+.box{padding:22px 24px 12px;background:var(--tile);border-radius:var(--r)}
+.box h2{margin-bottom:8px;font-size:18px;font-weight:500;line-height:1.4}
+.bento h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.other{height:36px;margin:4px 0 12px;background:var(--page)}
+
+/* an article: click for the summary, cmd-click for the site */
+.h .t{display:block;font-size:18px;line-height:1.45;text-wrap:pretty}
+.h .t:lang(th){line-height:1.55}
+.h .src{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:13px;color:var(--soft)}
+.h time{font-size:13px;color:var(--soft)}
+.h.read .t{color:var(--soft)}
+.h.on .t{color:var(--ink)}
+.box .h{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 16px;align-items:start;padding:15px 12px;margin:0 -12px}
+.box .h+.h{background:linear-gradient(var(--rule),var(--rule)) 12px 0/calc(100% - 24px) 1px no-repeat}
+.box .h:hover{background:#f7f8f8;border-radius:14px}
+.box .h.on{background:var(--page);border-radius:14px}
+.box .h:is(.on,:hover)+.h:not(.on,:hover){background:none}
+.more{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:8px;font-size:13px;color:var(--soft)}
+.more i{font-style:normal;margin-right:5px}
+.more .logo{width:22px;height:22px;border-radius:6px}
+
+/* bento: the most covered story is the big tile */
+.most{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(176px,auto);gap:var(--gap);margin-bottom:var(--gap)}
+.most .h{display:flex;flex-direction:column;padding:20px 22px;background:var(--tile);border-radius:var(--r);transition:box-shadow .15s}
+.most .h:hover{box-shadow:inset 0 0 0 1px #c9cdd0}
+.most .h.on{box-shadow:inset 0 0 0 1.5px var(--red)}
+.most .src{order:3;margin-top:auto;padding-top:16px}
+.most .logo{width:24px;height:24px;border-radius:7px}
+.most .src span{margin-left:5px}
+.most .h:first-child{grid-area:span 2/span 2;padding:28px 30px}
+.most .h:first-child .t{font-size:32px;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+.most .h:first-child .t:lang(th){font-size:29px;line-height:1.5;letter-spacing:0;text-wrap:wrap}
+.most .h:first-child .logo{width:30px;height:30px}
+.dek{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:14px;font-size:16px;line-height:1.65;color:var(--soft)}
+.most .note{grid-column:1/-1}
+
+/* details */
+#reader{position:sticky;top:var(--top);max-height:calc(100svh - var(--top) - 12px);overflow-y:auto;scrollbar-width:thin;padding:24px 24px 16px}
+#reader .from{display:flex;align-items:center;gap:12px}
+#reader .from b{display:block;font-weight:500;line-height:1.35}
+#reader .from small{font-size:13px;color:var(--soft)}
+#shut{display:none;margin-left:auto;width:44px;height:44px;font-size:26px;line-height:1}
+#reader h2{margin:18px 0 10px;font-size:21px;line-height:1.4;text-wrap:pretty}
+#reader h2:lang(th){line-height:1.55}
+#reader .sum{line-height:1.75;color:#3b3f43}
+#reader .soft{color:var(--soft)}
+#go{width:100%;height:46px;margin:20px 0 24px;background:var(--red);color:#fff;font-weight:500}
+#go:hover{background:var(--ink)}
+#reader h3{padding-bottom:4px;font-size:13px;color:var(--soft)}
+.also button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;width:100%;padding:10px 0;text-align:left;line-height:1.5}
+.also .logo{width:28px;height:28px;border-radius:7px}
+.also small{display:block;font-size:12px;color:var(--soft)}
+.also button:hover .t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+/* greeting: covers the page at launch until dismissed */
+#hello{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:var(--g);border:0;background:var(--page);color:var(--ink);transition:opacity .4s ease}
+#hello[open]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center}
+#hello::backdrop{background:none}
+#hello h2{font-size:clamp(42px,6vw,84px);line-height:1.1;letter-spacing:-.035em}
+#hello p{font-size:17px;color:var(--soft)}
+#hello button{height:48px;margin-top:22px;padding:0 28px;border-radius:99px;background:var(--ink);color:#fff;font-size:16px}
+#hello button:hover{background:var(--red)}
+#hello.out{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#hello,.most .h{transition:none}}
+
+@media(max-width:1240px){:root{--g:18px}.most{grid-template-columns:1fr 1fr}.most .h:first-child{grid-area:span 1/span 2}.most .h:nth-child(6){grid-column:span 2}.most .h:first-child .t,.most .h:first-child .t:lang(th){font-size:26px}}
+@media(max-width:1000px){
+#desk{display:block}
+#reader{display:none;position:fixed;inset:0 0 0 auto;z-index:5;width:min(480px,100%);max-height:none;border-radius:0;box-shadow:0 0 0 100vmax #0006}
+#reader.open{display:block}#shut{display:block}}
+@media(max-width:700px){:root{--g:14px;--gap:10px;--r:18px}
+#cal{grid-auto-flow:row;max-height:none;gap:14px}#cal .free{display:none}
+header{position:static}.bar{flex-wrap:wrap;height:auto;padding-block:12px 10px;gap:10px}#state{flex:1}#side,#q{order:1;flex:1 0 100%;max-width:none}#side button{flex:1}
+.most{grid-template-columns:1fr;grid-auto-rows:auto}.most .h,.most .h:first-child,.most .h:nth-child(6){grid-area:auto;padding:20px}.most .h:first-child .t,.most .h:first-child .t:lang(th){font-size:24px}.box{padding-inline:18px}.box .h{gap:0 12px}.h .t{font-size:17px}}
+</style>
+</head>
+<body>
+<dialog id="hello" aria-labelledby="hello-h">
+<h2 id="hello-h">Hello</h2>
+<p id="hello-date"></p>
+<button id="hello-go" autofocus>Open My Feed</button>
+</dialog>
+<details id="week">
+<summary><span id="next">Economic calendar</span><span id="quotes" aria-label="Market indexes"></span></summary>
+<div id="cal"></div>
+</details>
+<header>
+<div class="bar">
+<h1>My Feed</h1>
+<div id="side" role="group" aria-label="Thai or international news"><button data-side="th">Thai news</button><button data-side="int">International</button></div>
+<input id="q" type="search" placeholder="Search the news" aria-label="Search the news" autocomplete="off">
+<span id="state" role="status"></span>
+<button id="refresh" class="btn" title="Get the latest headlines (R)">Refresh</button>
+</div>
+<nav aria-label="News categories"></nav>
+</header>
+<div id="outlets" role="group" aria-label="Filter by outlet"></div>
+<div id="desk">
+<main id="page"></main>
+<aside id="reader" class="box" aria-label="Article details" tabindex="-1"></aside>
+</div>
+<script>
+{
+// Categories, set by category() in engine/fetch.py.
+const SIDES={
+th:{name:'Thai news',top:'Top Thai stories',cats:{top:'Top stories',politics:'Politics',economy:'Economy',markets:'Markets',world:'World',thailand:'Society',life:'Lifestyle'}},
+int:{name:'International',top:'Top international stories',cats:{top:'Top stories',politics:'Politics',economy:'Economy',markets:'Markets',world:'World',tech:'Tech',life:'Lifestyle'}}};
+// Outlet name (same as in engine/fetch.py): logo file.
+const LOGO={'THE STANDARD':'standard','ไทยรัฐ':'thairath','มติชน':'matichon','ข่าวสด':'khaosod','Thai PBS':'thaipbs','BBC ไทย':'bbc','กรุงเทพธุรกิจ':'kt','ฐานเศรษฐกิจ':'thansettakij','ประชาชาติธุรกิจ':'prachachat','ข่าวหุ้น':'kaohoon','Bangkok Post':'bangkokpost','The Nation':'nation',
+Reuters:'reuters',BBC:'bbc','New York Times':'nyt',Guardian:'guardian','Al Jazeera':'aljazeera','Nikkei Asia':'nikkei',Bloomberg:'bloomberg',FT:'ft',WSJ:'wsj',CNBC:'cnbc',TechCrunch:'techcrunch',Politico:'politico',Economist:'economist'};
+const THAI=new Set(Object.keys(LOGO).slice(0,12));
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const el=(t,c,...kids)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...kids.filter(k=>k!=null));return e};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const safe=u=>/^https?:\/\//.test(u)?u:'#';
+const span=s=>s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d';
+const ago=t=>{const e=el('time','');e.dataset.t=t||'';e.textContent=t?span(Date.now()/1000-t):'';return e};
+const logo=s=>{const i=el('img','logo');i.src=`system/assets/logos/${LOGO[s]}.png`;i.alt='';i.loading='lazy';i.title=s;return i};
+const txt=(tag,c,s)=>{const e=el(tag,c,s);if(/[\u0e00-\u0e7f]/.test(s))e.lang='th';return e};
+const wide=()=>innerWidth>1000;
+
+const sideOf=n=>THAI.has(n.s)?'th':'int';
+let D=null, S=[], stamp=0, side=load('myfeed-side','th')==='int'?'int':'th', cat='top', outlet=null, query='', cur=null, from=null, missed=false, textFailed=false;
+// ---- welcome page, shown at every launch ----
+const hello=$('#hello');
+// Morning from 5:00, afternoon from 12:00, evening from 17:00.
+const greet=()=>{
+  const n=new Date(), h=n.getHours();
+  $('#hello-h').textContent=h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening';
+  $('#hello-date').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+};
+greet();
+hello.showModal();
+const enter=()=>{if(!hello.classList.contains('out')){hello.classList.add('out');setTimeout(()=>hello.close(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:450)}};
+$('#hello-go').onclick=enter;
+hello.addEventListener('cancel',e=>{e.preventDefault();enter()});
+
+const read=new Set(load('myfeed-read',[]));
+
+// ---- stories: the same news from several outlets is one story, led by its most typical headline ----
+const has=n=>!!(n.d||n.x);
+const stories=items=>{
+  const g=new Map();
+  items.forEach(n=>g.has(n.g)?g.get(n.g).push(n):g.set(n.g,[n]));
+  return [...g.values()].filter(v=>!outlet||v.some(n=>n.s===outlet)).map(v=>({n:v.find(n=>n.s===outlet)||[...v].sort((a,b)=>has(b)-has(a)||b.c-a.c)[0],src:[...new Set(v.map(n=>n.s))],o:v[0].o,all:v})).sort((a,b)=>outlet?b.n.o-a.n.o:b.o-a.o);
+};
+const head=(n,...kids)=>{
+  const a=el('a','h',...kids);
+  a.href=safe(n.u);a.target='_blank';a.rel='noopener';a.dataset.u=n.u;
+  a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();open(n,true)});
+  return a;
+};
+const row=({n,src})=>{
+  const rest=src.filter(s=>s!==n.s);
+  return head(n,logo(n.s),el('div','',el('span','src',txt('b','',n.s)),txt('span','t',n.h),rest.length?el('span','more',el('i','','Also covered by'),...rest.map(logo)):null),ago(n.t));
+};
+const list=(name,rows,none)=>el('section','box',el('h2','',name),...(rows.length?rows.map(row):[el('p','note',none)]));
+// Top stories favour politics, economy and markets: worth two extra outlets, world news one.
+const WEIGHT={politics:2,economy:2,markets:2,world:1};
+const score=x=>x.src.length+(WEIGHT[x.n.k]||0);
+const topRows=()=>S.filter(x=>x.src.length>1).sort((a,b)=>score(b)-score(a)||b.o-a.o).slice(0,6);
+const mostCovered=()=>{
+  const rows=topRows();
+  return el('div','most',...(rows.length?rows.map(({n,src},i)=>head(n,el('span','src',...src.map(logo),el('span','',`${src.length} outlets`)),txt('span','t',n.h),!i&&n.d?txt('span','dek',n.d):null)):[el('p','note','Nothing is running in more than one outlet yet.')]));
+};
+const drawPage=()=>{
+  $$('#side button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===side));
+  if($('nav').dataset.side!==side){$('nav').dataset.side=side;$('nav').replaceChildren(...Object.entries(SIDES[side].cats).map(([k,name])=>{const b=el('button','',name);b.dataset.cat=k;b.onclick=()=>{cat=k;query=$('#q').value='';drawPage();up()};return b}))}
+  $('#q').placeholder=`Search ${SIDES[side].name}`;
+  $$('nav button').forEach(b=>{b.disabled=!!outlet;b.title=outlet?'Choose “All outlets” to use categories':'';b.setAttribute('aria-pressed',!query&&!outlet&&b.dataset.cat===cat)});
+  if(D)S=stories(D.items.filter(n=>sideOf(n)===side));
+  drawOutlets();
+  const p=$('#page'), at=outlet?`${outlet}: `:'';
+  if(!D||!loaded[side]){
+    p.replaceChildren(el('section','box',el('p','note',missed?'Could not load the headlines. Press Refresh to try again.':'Loading headlines.')));
+    if(D&&!missed)needSide(side);
+  }
+  else if(query){
+    needText(side);if(!outlet)needSide(side==='th'?'int':'th').then(()=>needText(side==='th'?'int':'th'));
+    const w=query.toLowerCase().split(/\s+/), match=l=>l.filter(x=>x.all.some(n=>{const t=(n.s+' '+n.h+' '+(n.d||'')).toLowerCase();return w.every(q=>t.includes(q))})), hit=match(S);
+    const o=side==='th'?'int':'th', more=outlet?0:match(stories(D.items.filter(n=>sideOf(n)===o))).length;
+    p.replaceChildren(list(`${at}${hit.length} ${hit.length===1?'result':'results'} for “${query}”`,hit,'Try a shorter word.'));
+    if(more){const b=el('button','btn other',`${more} more in ${SIDES[o].name}`);b.onclick=()=>setSide(o);$('#page h2').after(b)}
+  }
+  else if(outlet)p.replaceChildren(list(outlet,S,'Nothing recent from this outlet.'));
+  else if(cat==='top')p.replaceChildren(el('section','bento',el('h2','',SIDES[side].top),mostCovered()),list('Latest',(t=>S.filter(x=>!t.has(x.n.g)&&WEIGHT[x.n.k]))(new Set(topRows().map(x=>x.n.g))).slice(0,40),'Nothing recent.'));
+  else p.replaceChildren(list(SIDES[side].cats[cat],S.filter(x=>x.n.k===cat),'Nothing recent here.'));
+  mark();
+};
+// ---- outlet filter: one outlet shows all its news, so categories are off until it is cleared ----
+const drawOutlets=()=>{
+  if($('#outlets').dataset.side!==side){
+    $('#outlets').dataset.side=side;
+    const make=s=>{const b=el('button','');b.dataset.s=s;b.title=b.ariaLabel=s||'All outlets';b.onclick=()=>{outlet=s&&s!==outlet?s:null;drawPage();up()};return b};
+    const all=make('');all.className='all';all.textContent='All outlets';
+    $('#outlets').replaceChildren(all,...Object.keys(LOGO).filter(s=>sideOf({s})===side).map(make));
+  }
+  $$('#outlets button').forEach(b=>{const s=b.dataset.s,on=s===(outlet||'');b.setAttribute('aria-pressed',on);if(!s)return;b.replaceChildren(logo(s),...(on?[txt('span','',s+' ×')]:[]))});
+};
+const mark=()=>$$('.h').forEach(a=>{const on=a.dataset.u===cur?.u;a.classList.toggle('on',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');a.classList.toggle('read',read.has(a.dataset.u))});
+const up=()=>{if(scrollY>$('#desk').offsetTop)scrollTo(0,0)};
+const openFirst=()=>{const first=$('.h');if(D&&first&&wide())open(D.items.find(n=>n.u===first.dataset.u))};
+// Changing side starts again from its top stories and opens the biggest one. A search is kept.
+const setSide=s=>{
+  side=s;cat='top';outlet=null;missed=false;save('myfeed-side',s);drawPage();scrollTo(0,Math.min(scrollY,$('header').offsetTop));
+  openFirst();
+};
+$$('#side button').forEach(b=>b.onclick=()=>{if(b.dataset.side!==side)setSide(b.dataset.side)});
+
+// ---- details ----
+const drawReader=()=>{
+  const r=$('#reader'), n=cur;
+  if(!n){r.replaceChildren(el('p','note','Click a headline to read its summary here.'));return}
+  const x=el('button','','×');x.id='shut';x.ariaLabel='Close';x.onclick=shut;
+  const when=n.t?new Date(n.t*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Time not given';
+  const go=el('a','btn',`Read at ${n.s} ↗`);go.id='go';go.href=safe(n.u);go.target='_blank';go.rel='noopener';
+  const seen=new Set([n.s]), others=n.g==null?[]:D.items.filter(o=>o.g===n.g&&sideOf(o)===sideOf(n)&&!seen.has(o.s)&&seen.add(o.s));
+  r.replaceChildren(
+    el('div','from',logo(n.s),el('div','',txt('b','',n.s),el('small','',when)),x),
+    txt('h2','',n.h),
+    n.d?txt('p','sum',n.d):n.x?el('p','sum soft',textFailed?'The summary could not be loaded.':'Loading the summary.'):el('p','sum soft',`${n.s} does not publish a summary for this story.`+(others.some(o=>o.d)?' Another outlet’s version is below.':'')),
+    go);
+  if(others.length)r.append(el('h3','','Also covered by'),el('div','also',...others.map(o=>{
+    const b=el('button','',logo(o.s),el('span','',el('small','',o.s,o.t?', ':'',ago(o.t)),txt('span','t',o.h)));
+    b.onclick=()=>open(o,true);return b;
+  })));
+  r.scrollTop=0;
+  if(n.x&&!n.d&&!textFailed)needText(sideOf(n));
+};
+const open=(n,byUser)=>{
+  cur=n;textFailed=false;drawReader();
+  if(byUser){
+    read.delete(n.u);read.add(n.u);save('myfeed-read',[...read].slice(-800));
+    if(!wide()&&!$('#reader').classList.contains('open')){from=n.u;$('#reader').classList.add('open');document.body.style.overflow='hidden';$('#reader').focus()}
+  }
+  mark();
+};
+const shut=()=>{$('#reader').classList.remove('open');document.body.style.overflow='';$$('.h').find(a=>a.dataset.u===from)?.focus()};
+addEventListener('resize',()=>{if(wide()&&$('#reader').classList.contains('open'))shut()});
+document.addEventListener('click',e=>{if($('#reader').classList.contains('open')&&!e.target.closest('#reader,.h,.also')&&e.target.isConnected)shut()});
+
+// ---- freshness ----
+let busy=false, same=false;
+const drawState=()=>{
+  const s=$('#state');s.className='';
+  if(busy){s.textContent='Checking for newer headlines.';return}
+  if(missed||!D){s.className='bad';s.textContent=missed?'Could not load the headlines. Check your connection and try again.':'Loading';return}
+  const age=Date.now()/1000-D.at, old=age>7200;if(old)s.className='bad';
+  s.textContent=(same?'Nothing newer yet. ':'')+(old?`Headlines are ${span(age)} old`:age<60?'Updated just now':`Updated ${span(age)} ago`)+(D.stale.length?`. Not refreshed: ${D.stale.join(', ')}`:'');
+};
+const done=()=>{busy=false;$('#refresh').textContent='Refresh';$('#refresh').removeAttribute('aria-busy')};
+// The host runs fetch.py on a timer. This button loads the newest published data.
+const refresh=async()=>{
+  if(busy)return;
+  busy=true;$('#refresh').textContent='Refreshing';$('#refresh').setAttribute('aria-busy','true');missed=same=false;drawState();
+  const before=stamp;
+  try{await pull();same=!!before&&stamp===before}catch{missed=true}
+  done();if(!loaded[side])drawPage();drawState();
+};
+$('#refresh').onclick=()=>refresh();
+const drawQuotes=()=>$('#quotes').replaceChildren(...D.quotes.map(q=>{const e=el('span','',`${q.n} ${q.last} `,el('span',q.pct>0?'up':q.pct<0?'down':'',`${q.pct>0?'+':q.pct<0?'−':''}${Math.abs(q.pct).toFixed(2)}%`));e.title=`Last price dated ${q.asof}`;return e}));
+// ---- economic calendar, in this computer's time zone ----
+const left=n=>n>=1440?`${Math.floor(n/1440)}d ${Math.floor(n%1440/60)}h`:n>=60?`${Math.floor(n/60)}h ${n%60}m`:`${n}m`;
+const arrow=()=>{const t=document.createElement('template');t.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4 6 8.5 10.5 4"/></svg>';return t.content};
+const drawCal=()=>{
+  const now=Date.now()/1000, day0=new Date();day0.setHours(0,0,0,0);
+  const ev=D.calendar.filter(e=>e.t>=day0/1000).sort((a,b)=>a.t-b.t), nx=ev.find(e=>e.hi&&e.t>now)||ev.find(e=>e.t>now);
+  $('#next').replaceChildren(...(nx?[el('span','',`${nx.c} ${nx.h} in `,el('b','',left(Math.max(1,Math.round((nx.t-now)/60)))))]:['Economic calendar: next week is not published yet']),arrow());
+  const cols=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(day0);d.setDate(d.getDate()+i);
+    if(i>4&&!ev.some(e=>e.t>=d/1000))break;
+    const day=ev.filter(e=>new Date(e.t*1000).toDateString()===d.toDateString());
+    cols.push(el('div',(i?'':'today')+(day.length?'':' free'),el('h3','',i?d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric'}):'Today'),
+      ...(day.length?day.map(e=>el('div','ev'+(e.hi?' hi':'')+(e.t<now?' past':''),el('span','',new Date(e.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})),
+        el('span','',e.h,el('small','',[e.c,e.f&&'est. '+e.f,e.p&&'prev. '+e.p].filter(Boolean).join(', '))))):[el('p','none','Nothing major')])));
+  }
+  $('#cal').replaceChildren(...(ev.length?cols:[el('p','note','This week’s events are over. Press Refresh later to load the new week.')]));
+};
+$('#week').open=load('myfeed-week',false);
+$('#week').addEventListener('toggle',()=>save('myfeed-week',$('#week').open));
+// ---- loading: a small file says what is newest, then one side's headlines, then summaries when they are needed ----
+let loaded={}, texts={}, waiting={}, asked=0;
+const get=async(name,v)=>{const r=await fetch(`system/data/${name}.json?v=${v}`);if(!r.ok)throw Error(r.status);return r.json()};
+const once=(key,fn)=>waiting[key]??=fn().finally(()=>delete waiting[key]);
+const pull=()=>once('now',async()=>{
+  asked=Date.now();
+  const now=await get('now',asked);
+  if(now.at===stamp){drawState();return}
+  const s=side, {items}=await get(s,now.at);
+  // The other side and the summaries are loaded again when they are next needed.
+  loaded={[s]:items};texts={};D={...now,items};stamp=D.at;missed=same=false;
+  drawQuotes();drawCal();drawPage();
+  // Keep the open article; at first, open the top story.
+  if(cur)cur=items.find(n=>n.u===cur.u)||{...cur,g:null};
+  else cur=items.find(n=>n.u===$('.h')?.dataset.u)||null;
+  drawReader();mark();drawState();
+});
+const needSide=async s=>{
+  if(!D||loaded[s])return;
+  const at=stamp;
+  await once(s+at,async()=>{
+    try{
+      const {items}=await get(s,at);
+      if(at!==stamp)return;
+      loaded[s]=items;D.items=Object.values(loaded).flat();
+      drawPage();if(s===side&&(!cur||sideOf(cur)!==s))openFirst();
+    }catch{if(s===side){missed=true;drawPage();drawState()}}
+  });
+};
+const needText=async s=>{
+  if(!loaded[s]||texts[s])return;
+  const at=stamp;
+  await once(s+'-text'+at,async()=>{
+    try{
+      const t=await get(s+'-text',at);
+      if(at!==stamp)return;
+      texts[s]=true;
+      loaded[s].forEach(n=>{if(n.x){n.d=t[n.u];n.x=0}});
+      if(cur?.x){cur.d=t[cur.u];cur.x=0}
+      if(query)drawPage();
+    }catch{textFailed=true}
+    if(cur&&sideOf(cur)===s)drawReader();
+  });
+};
+const tick=()=>{
+  if(hello.open)greet();
+  $$('time[data-t]').forEach(e=>{if(e.dataset.t)e.textContent=span(Date.now()/1000-e.dataset.t)});
+  if(D)drawCal();
+  // New headlines come about twice an hour, so ask every five minutes, and only while the page is visible.
+  if(!document.hidden&&Date.now()-asked>290000)pull().catch(()=>{});
+  setTimeout(tick,60000-Date.now()%60000+50);
+};
+$('#q').addEventListener('input',()=>{query=$('#q').value.trim();drawPage();up()});
+addEventListener('keydown',e=>{
+  if(hello.open)return;
+  if(e.key==='Escape'){if($('#reader').classList.contains('open'))shut();else if(query||outlet){query=$('#q').value='';outlet=null;drawPage()}return}
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.target.matches?.('input'))return;
+  const k=e.key.toLowerCase();
+  if(k==='/'){e.preventDefault();$('#q').focus()}
+  else if(k==='r')refresh();
+  else if(k==='j'||k==='k'){const a=$$('.h'),i=a.findIndex(x=>x.classList.contains('on')),t=a[i<0?0:i+(k==='j'?1:-1)];if(t){t.click();t.scrollIntoView({block:'center'});if(wide())t.focus({preventScroll:true})}}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-asked>290000)pull().catch(()=>{})});
+drawPage();drawReader();refresh();tick();
+}
+</script>
+</body>
+</html>
