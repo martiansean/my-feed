@@ -59,8 +59,10 @@ FEEDS = [
     ('WSJ', 'https://feeds.content.dowjones.io/public/rss/RSSMarketsMain', 48),
     ('CNBC', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114', 48),
     ('TechCrunch', gnews('site:techcrunch.com when:3d'), 72),
-    ('Politico', 'https://rss.politico.com/politics-news.xml', 72),
-    ('Economist', 'https://www.economist.com/finance-and-economics/rss.xml', 24 * 7),
+    ('Politico', 'https://rss.politico.com/politics-news.xml', 24 * 7),
+    ('Politico', 'https://rss.politico.com/congress.xml', 24 * 7),
+    ('Politico', 'https://rss.politico.com/defense.xml', 24 * 7),
+    ('Economist', 'https://www.economist.com/latest/rss.xml', 24 * 7),
 ]
 
 QUOTES = [('.SETI', 'SET'), ('.SPX', 'S&P 500'), ('.N225', 'Nikkei 225'), ('.HSI', 'Hang Seng')]
@@ -212,7 +214,7 @@ def read_quotes():
 HIDDEN = {'sport', 'culture'}
 THAI_OUTLETS = {'THE STANDARD', 'ไทยรัฐ', 'มติชน', 'ข่าวสด', 'Thai PBS', 'BBC ไทย', 'กรุงเทพธุรกิจ', 'ฐานเศรษฐกิจ',
                 'ประชาชาติธุรกิจ', 'ข่าวหุ้น', 'The Nation'}
-MONEY_OUTLETS = {'Bloomberg', 'FT', 'CNBC', 'Economist', 'กรุงเทพธุรกิจ', 'ฐานเศรษฐกิจ', 'ประชาชาติธุรกิจ', 'ข่าวหุ้น'}
+MONEY_OUTLETS = {'Bloomberg', 'FT', 'CNBC', 'กรุงเทพธุรกิจ', 'ฐานเศรษฐกิจ', 'ประชาชาติธุรกิจ', 'ข่าวหุ้น'}
 SECTIONS = [(k, re.compile(p, re.I)) for k, p in [
     ('sport', r'^sports?\b|กีฬา|ฟุตบอล|^football'),
     ('tech', r'^tech|^ai$|^computing$|^artificial intelligence|เทคโนโลยี'),
